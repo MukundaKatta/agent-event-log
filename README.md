@@ -35,7 +35,9 @@ pip install agent-event-log
 - `since(timestamp)` for time-range queries
 - `kinds()` returns sorted distinct event kinds
 - Inject a fake `clock=` callable for deterministic tests
-- Zero dependencies
+- Inputs are deep-copied in and out, so stored events never alias caller data
+- Fully type-hinted and ships a PEP 561 `py.typed` marker
+- Zero runtime dependencies
 
 ## API
 
@@ -57,13 +59,46 @@ log.by_kind_prefix(prefix)     -> list[EventEntry]
 log.errors()                   -> list[EventEntry]
 log.warnings()                 -> list[EventEntry]
 log.has_error()                -> bool
-log.last(n=1)                  -> list[EventEntry]
-log.first(n=1)                 -> list[EventEntry]
-log.since(timestamp)           -> list[EventEntry]
+log.last(n=1)                  -> list[EventEntry]  # n<=0 -> []
+log.first(n=1)                 -> list[EventEntry]  # n<=0 -> []
+log.since(timestamp)           -> list[EventEntry]  # timestamp >= arg
 log.kinds()                    -> list[str]
 log.entries()                  -> list[EventEntry]  # deep copies
 log.to_list()                  -> list[dict]
 log.clear()                    -> self
+```
+
+All read methods (`entries`, `by_level`, `by_kind`, `last`, `first`, …)
+return deep copies, so mutating a returned `EventEntry` (or its `data`)
+never changes what is stored in the log.
+
+## Deterministic timestamps
+
+Pass a zero-argument `clock` callable to control timestamps — handy in
+tests and reproducible runs:
+
+```python
+ticks = iter(range(100))
+log = AgentEventLog(clock=lambda: float(next(ticks)))
+log.info("a", "first")   # timestamp 0.0
+log.info("b", "second")  # timestamp 1.0
+assert [e.kind for e in log.since(1.0)] == ["b"]
+```
+
+## Development
+
+Tests use the standard-library `unittest` runner — no third-party
+dependencies required:
+
+```bash
+python -m unittest discover -s tests
+```
+
+Linting (optional):
+
+```bash
+pip install -e ".[dev]"
+ruff check src tests
 ```
 
 ## License
