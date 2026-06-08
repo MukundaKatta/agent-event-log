@@ -204,11 +204,21 @@ class AgentEventLog:
         return self.by_level("warning")
 
     def last(self, n: int = 1) -> list[EventEntry]:
-        """Return deep copies of the *n* most recent events."""
+        """Return deep copies of the *n* most recent events (oldest first).
+
+        ``n=0`` returns an empty list. Negative *n* is treated as ``0``.
+        """
+        if n <= 0:
+            return []
         return [deepcopy(e) for e in self._entries[-n:]]
 
     def first(self, n: int = 1) -> list[EventEntry]:
-        """Return deep copies of the *n* oldest events."""
+        """Return deep copies of the *n* oldest events.
+
+        ``n=0`` returns an empty list. Negative *n* is treated as ``0``.
+        """
+        if n <= 0:
+            return []
         return [deepcopy(e) for e in self._entries[:n]]
 
     def since(self, timestamp: float) -> list[EventEntry]:
